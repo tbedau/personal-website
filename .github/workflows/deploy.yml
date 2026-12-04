@@ -41,7 +41,7 @@ jobs:
 
       - uses: peaceiris/actions-hugo@d1c81a15d4e6dca7086a17b9c2565cb70fd576bf # v3.3.0
         with:
-          hugo-version: "latest"
+          hugo-version: "0.169.0" # last version that built this site; 0.171.0 dropped the bundled Sass compiler
           extended: true
 
       - run: hugo --minify
