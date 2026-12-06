@@ -5,7 +5,7 @@ document.addEventListener('DOMContentLoaded', function() {
     existingLightboxes.forEach(box => box.remove());
     
     // Find all content images with links
-    const imageLinks = document.querySelectorAll('.article-content a:has(img), .project-image-link');
+    const imageLinks = document.querySelectorAll('.article-content a:has(img), .shot-link');
     
     // Create lightbox elements
     let lightbox = document.createElement('div');

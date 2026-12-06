@@ -19,3 +19,13 @@
     {{ end }}
   {{ end }}
 {{ end }}
+
+{{ if eq .Layout "projects" }}
+  {{ if hugo.IsProduction }}
+    {{ $shots_script := resources.Get "js/shots.js" | minify | fingerprint }}
+    <script src="{{ $shots_script.RelPermalink }}" integrity="{{ $shots_script.Data.Integrity }}"></script>
+  {{ else }}
+    {{ $shots_script := resources.Get "js/shots.js" }}
+    <script src="{{ $shots_script.RelPermalink }}"></script>
+  {{ end }}
+{{ end }}

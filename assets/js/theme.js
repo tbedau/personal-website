@@ -1,42 +1,66 @@
+// The visitor's choice is 'light', 'dark' or 'system'. Only an explicit light or
+// dark is stored; with nothing stored the site follows the operating system.
 const STORAGE_KEY = 'theme-preference';
+const SETTINGS = ['system', 'light', 'dark'];
+const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
-const getColorPreference = () => {
-  if (localStorage.getItem(STORAGE_KEY))
-    return localStorage.getItem(STORAGE_KEY);
-  return window.matchMedia('(prefers-color-scheme: dark)').matches
-    ? 'dark'
-    : 'light';
-}
+const readSetting = () => {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    return stored === 'light' || stored === 'dark' ? stored : 'system';
+  } catch (e) {
+    return 'system';
+  }
+};
 
-const setPreference = () => {
-  localStorage.setItem(STORAGE_KEY, theme.value);
-  reflectPreference();
-}
+const writeSetting = (setting) => {
+  try {
+    if (setting === 'system') localStorage.removeItem(STORAGE_KEY);
+    else localStorage.setItem(STORAGE_KEY, setting);
+  } catch (e) {
+    // Storage can be blocked; the choice then lasts for this page only.
+  }
+};
 
-const reflectPreference = () => {
-  document.documentElement.setAttribute('data-theme', theme.value);
-  document.querySelector('#theme-toggle')?.setAttribute('aria-label',
-    theme.value === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
-  );
-}
+const theme = { setting: readSetting() };
 
-const theme = {
-  value: getColorPreference(),
-}
+const resolve = (setting) =>
+  setting === 'system' ? (darkQuery.matches ? 'dark' : 'light') : setting;
 
-reflectPreference();
+// data-theme carries the colours in use (light or dark) and is what the
+// stylesheet reads; data-theme-setting carries the choice and picks the icon.
+const reflect = () => {
+  const root = document.documentElement;
+  root.setAttribute('data-theme', resolve(theme.setting));
+  root.setAttribute('data-theme-setting', theme.setting);
 
-window.addEventListener('load', () => {
-  reflectPreference();
+  const next = SETTINGS[(SETTINGS.indexOf(theme.setting) + 1) % SETTINGS.length];
+  const label = `Theme: ${theme.setting}. Switch to ${next}.`;
+  const toggle = document.querySelector('#theme-toggle');
+  toggle?.setAttribute('aria-label', label);
+  toggle?.setAttribute('title', label);
+};
+
+reflect();
+
+document.addEventListener('DOMContentLoaded', () => {
+  reflect();
 
   document.querySelector('#theme-toggle')?.addEventListener('click', () => {
-    theme.value = theme.value === 'light' ? 'dark' : 'light';
-    setPreference();
+    theme.setting = SETTINGS[(SETTINGS.indexOf(theme.setting) + 1) % SETTINGS.length];
+    writeSetting(theme.setting);
+    reflect();
   });
 });
 
-window.matchMedia('(prefers-color-scheme: dark)')
-  .addEventListener('change', ({matches:isDark}) => {
-    theme.value = isDark ? 'dark' : 'light';
-    setPreference();
-  });
+// Follow the operating system while the choice is 'system'.
+darkQuery.addEventListener('change', () => {
+  if (theme.setting === 'system') reflect();
+});
+
+// Keep other open tabs in step.
+window.addEventListener('storage', (event) => {
+  if (event.key !== STORAGE_KEY) return;
+  theme.setting = readSetting();
+  reflect();
+});

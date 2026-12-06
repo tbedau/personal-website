@@ -9,40 +9,97 @@
         {{ . }}
     </div>
     {{ end }}
-    <div class="projects-list">
-        {{ range $project := .Params.projects }}
-        <div class="project-entry">
-            {{ with $project.image }}
-            {{ $path := strings.TrimPrefix "/" . }}
-            {{ $img := resources.Get $path }}
-            {{ if $img }}
-              {{/* The thumbnail is 12rem wide, or the full width below 640px (main.scss), so the browser
-                   picks the smallest of these that is sharp enough. The lightbox opens the large one. */}}
-              {{ $small := $img.Resize "400x webp" }}
-              {{ $medium := $img.Resize "800x webp" }}
-              {{ $large := $img.Resize "1200x webp" }}
-              {{ $full := $img.Resize "2400x webp" }}
-              <a href="{{ $full.RelPermalink }}" class="project-image-link">
-                  <img src="{{ $medium.RelPermalink }}" srcset="{{ $small.RelPermalink }} 400w, {{ $medium.RelPermalink }} 800w, {{ $large.RelPermalink }} 1200w" sizes="(max-width: 640px) 100vw, 12rem" alt="{{ $project.name }}" class="project-image" loading="lazy" width="{{ $medium.Width }}" height="{{ $medium.Height }}">
-              </a>
+
+    <nav class="projects-index" aria-label="Projects on this page">
+        <ul class="post-list">
+            {{ range .Params.projects }}
+            <li class="post-item">
+                <a href="#{{ .slug }}" class="post-title">{{ .name }}</a>
+                <span class="post-date">{{ .type }}, {{ .year }}</span>
+            </li>
             {{ end }}
-            {{ end }}
-            <div class="project-text">
-                <div class="project-title-row">
-                    <span class="project-name">{{ .name }}</span>
-                </div>
-                <div class="project-meta">
-                    <span>{{ .year }}</span>
-                    <span class="project-meta-sep">/</span>
-                    <span>{{ .type }}</span>
-                    <span class="project-meta-sep">/</span>
-                    <span>{{ .stack }}</span>
-                </div>
-                <span class="project-description">{{ .description }}</span>
-                <a href="{{ .url }}" class="project-url" target="_blank" rel="noopener noreferrer">{{ .url | replaceRE "^https?://" "" | replaceRE "/$" "" }}</a>
+        </ul>
+    </nav>
+
+    {{ range $project := .Params.projects }}
+    <section class="project" id="{{ .slug }}" aria-labelledby="{{ .slug }}-name">
+        <h2 class="project-name" id="{{ .slug }}-name">{{ .name }}</h2>
+        <p class="project-tagline">{{ .tagline }}</p>
+
+        {{ $shots := .shots }}
+        {{ $many := gt (len $shots) 1 }}
+        <div class="shots" data-shots>
+            <div class="shots-track"{{ if $many }} tabindex="0" role="group" aria-label="Screenshots of {{ .name }}"{{ end }}>
+                {{ range $i, $shot := $shots }}
+                <figure class="shot" id="{{ $project.slug }}-shot-{{ add $i 1 }}">
+                    {{/* A shot can have a second image for the dark theme; the stylesheet shows the one that
+                         matches. Both are lazy, so the hidden one is never downloaded. */}}
+                    {{ $variants := slice (dict "src" $shot.src "class" (cond (isset $shot "dark") "shot-link shot-link--light" "shot-link")) }}
+                    {{ with $shot.dark }}
+                      {{ $variants = $variants | append (dict "src" . "class" "shot-link shot-link--dark") }}
+                    {{ end }}
+                    {{ range $variants }}
+                      {{ $img := resources.Get (printf "images/projects/%s" .src) }}
+                      {{ if not $img }}
+                        {{ errorf "projects: image %q not found in assets/images/projects" .src }}
+                      {{ else }}
+                        {{/* The stage is at most 60rem wide and nearly the full width below that. */}}
+                        {{ $w640 := $img.Resize "640x webp" }}
+                        {{ $w960 := $img.Resize "960x webp" }}
+                        {{ $w1280 := $img.Resize "1280x webp" }}
+                        {{ $w1920 := $img.Resize "1920x webp" }}
+                        {{ $full := $img.Resize (printf "%dx webp q85" (math.Min $img.Width 2560 | int)) }}
+                        <a href="{{ $full.RelPermalink }}" class="{{ .class }}" aria-label="Enlarge: {{ $shot.caption }}">
+                            <img src="{{ $w960.RelPermalink }}"
+                                 srcset="{{ $w640.RelPermalink }} 640w, {{ $w960.RelPermalink }} 960w, {{ $w1280.RelPermalink }} 1280w, {{ $w1920.RelPermalink }} 1920w"
+                                 sizes="(max-width: 62rem) calc(100vw - 2rem), 60rem"
+                                 alt="{{ $project.name }}: {{ $shot.caption }}" loading="lazy" decoding="async"
+                                 width="{{ $w960.Width }}" height="{{ $w960.Height }}">
+                        </a>
+                      {{ end }}
+                    {{ end }}
+                    <figcaption>{{ $shot.caption }}</figcaption>
+                </figure>
+                {{ end }}
             </div>
+
+            {{ if $many }}
+            <ul class="shots-nav" aria-label="Choose a screenshot">
+                {{ range $i, $shot := $shots }}
+                <li>
+                    <a href="#{{ $project.slug }}-shot-{{ add $i 1 }}" class="shot-thumb" aria-label="{{ $shot.caption }}"{{ if eq $i 0 }} aria-current="true"{{ end }}>
+                        {{ $thumbs := slice (dict "src" $shot.src "class" (cond (isset $shot "dark") "shot-thumb--light" "")) }}
+                        {{ with $shot.dark }}
+                          {{ $thumbs = $thumbs | append (dict "src" . "class" "shot-thumb--dark") }}
+                        {{ end }}
+                        {{ range $thumbs }}
+                          {{ $thumb := (resources.Get (printf "images/projects/%s" .src)).Resize "240x webp" }}
+                          <img src="{{ $thumb.RelPermalink }}" alt="" loading="lazy" decoding="async" width="{{ $thumb.Width }}" height="{{ $thumb.Height }}"{{ with .class }} class="{{ . }}"{{ end }}>
+                        {{ end }}
+                    </a>
+                </li>
+                {{ end }}
+            </ul>
+            {{ end }}
         </div>
-        {{ end }}
-    </div>
+
+        <div class="project-body">
+            {{ .body | markdownify }}
+        </div>
+
+        <p class="project-meta">
+            <span>{{ .year }}</span>
+            <span class="project-meta-sep">/</span>
+            <span>{{ .type }}</span>
+            <span class="project-meta-sep">/</span>
+            <span>{{ .stack }}</span>
+        </p>
+        <p class="project-links">
+            {{ range .links }}
+            <a href="{{ .url }}" target="_blank" rel="noopener noreferrer">{{ .label }}</a>
+            {{ end }}
+        </p>
+    </section>
+    {{ end }}
 </div>
 {{ end }}

@@ -54,6 +54,7 @@
     /* Border Radius */
     --radius-sm: 3px;
     --radius-md: 6px;
+    --radius-lg: 10px;
     --radius-full: 9999px;
 
     /* Breakpoints */
@@ -698,6 +699,7 @@
   
 /* Light theme (default) */
 :root {
+    color-scheme: light;
     --color-text-primary: #1F232E;
     --color-text-secondary: #666666;
     --color-text-tertiary: #888888;
@@ -709,6 +711,7 @@
   
   /* Dark theme */
   :root[data-theme="dark"] {
+    color-scheme: dark;
     --color-text-primary: #ffffff;
     --color-text-secondary: #a0a0a0;
     --color-text-tertiary: #808080;
@@ -801,24 +804,22 @@
     outline-offset: 2px;
   }
   
-  .theme-toggle__sun,
-  .theme-toggle__moon {
+  .theme-toggle__icon {
     width: 1.25rem;
     height: 1.25rem;
     position: absolute;
+    opacity: 0;
+    transform: scale(0);
     transition: transform var(--transition-normal),
                 opacity var(--transition-normal);
   }
-  
-  /* Show/hide icons based on theme */
-  :root[data-theme="dark"] .theme-toggle__sun,
-  :root[data-theme="light"] .theme-toggle__moon {
-    opacity: 0;
-    transform: scale(0);
-  }
-  
-  :root[data-theme="dark"] .theme-toggle__moon,
-  :root[data-theme="light"] .theme-toggle__sun {
+
+  /* The icon shows the visitor's choice: system, light or dark. Without
+     JavaScript there is no choice to show, so the system icon stays. */
+  :root:not([data-theme-setting]) .theme-toggle__system,
+  :root[data-theme-setting="system"] .theme-toggle__system,
+  :root[data-theme-setting="light"] .theme-toggle__sun,
+  :root[data-theme-setting="dark"] .theme-toggle__moon {
     opacity: 1;
     transform: scale(1);
   }
@@ -1454,100 +1455,204 @@
 /* Projects Page */
 .projects-content {
   max-width: var(--width-content);
+
+  /* Screenshots are wider than the text column: up to 60rem, centred on it. */
+  --shots-width: min(100vw - 2rem, 60rem);
 }
 
 .projects-intro {
-  margin-bottom: var(--space-7);
+  line-height: var(--line-height-relaxed);
+  margin-bottom: var(--space-5);
 }
 
-.projects-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-7);
-}
-
-.project-entry {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-5);
-}
-
-.project-image-link {
-  display: block;
-  flex-shrink: 0;
-  cursor: zoom-in;
-  border-radius: var(--radius-md);
-  overflow: hidden;
-}
-
-.project-image-link:hover {
-  text-decoration: none;
-}
-
-.project-image {
-  display: block;
-  width: 12rem;
-  height: auto;
-  border-radius: var(--radius-md);
-}
-
-.project-text {
-  flex: 1;
-  min-width: 0;
-}
-
-.project-title-row {
-  display: flex;
-  align-items: baseline;
+.projects-index .post-list {
+  list-style: none;
   gap: var(--space-2);
-  margin-bottom: var(--space-1);
+}
+
+.project {
+  margin-top: var(--space-8);
+  /* Leave room above the heading when the index links here. */
+  scroll-margin-top: var(--space-4);
 }
 
 .project-name {
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-primary);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
+  margin-bottom: var(--space-2);
+}
+
+.project-tagline {
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+}
+
+/* Screenshots: a row you can swipe or scroll sideways, one shot per stop.
+   The thumbnails below jump to a shot; lightbox.js enlarges the one in view. */
+.shots {
+  width: var(--shots-width);
+  margin-block: var(--space-4);
+  margin-inline: calc((100% - var(--shots-width)) / 2);
+}
+
+.shots-track {
+  display: flex;
+  gap: var(--space-3);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  border-radius: var(--radius-lg);
+}
+
+.shots-track::-webkit-scrollbar {
+  display: none;
+}
+
+.shots-track:focus-visible {
+  outline-offset: 4px;
+}
+
+.shot {
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: center;
+}
+
+.shot-link {
+  display: block;
+  cursor: zoom-in;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-background-secondary);
+}
+
+.shot-link img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+.shot figcaption {
+  margin-top: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+/* Where a project has a dark theme of its own, show the shot that matches ours. */
+:root[data-theme="dark"] .shot-link--light,
+:root:not([data-theme="dark"]) .shot-link--dark,
+:root[data-theme="dark"] .shot-thumb--light,
+:root:not([data-theme="dark"]) .shot-thumb--dark {
+  display: none;
+}
+
+.shots-nav {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  list-style: none;
+}
+
+.shot-thumb {
+  display: block;
+  width: 4.5rem;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-sm);
+  opacity: 0.55;
+  transition: opacity var(--transition-normal),
+              border-color var(--transition-normal);
+}
+
+.shot-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+.shot-thumb:hover {
+  opacity: 1;
+}
+
+.shot-thumb[aria-current="true"] {
+  opacity: 1;
+  border-color: var(--color-text-primary);
+  box-shadow: 0 0 0 1px var(--color-text-primary);
+}
+
+.project-body {
+  line-height: var(--line-height-relaxed);
+  margin-top: var(--space-5);
+}
+
+.project-body p + p {
+  margin-top: var(--space-3);
+}
+
+.project-body a:hover {
+  text-decoration-color: transparent;
 }
 
 .project-meta {
   font-size: var(--font-size-sm);
   color: var(--color-text-tertiary);
-  margin-bottom: var(--space-2);
+  margin-top: var(--space-4);
 }
 
 .project-meta-sep {
   margin-inline: 0.3em;
 }
 
-.project-description {
-  display: block;
+.project-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-2);
   font-size: var(--font-size-base);
-  color: var(--color-text-primary);
-  line-height: var(--line-height-relaxed);
-  margin-bottom: var(--space-2);
 }
 
-.project-url {
-  display: block;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-tertiary);
+.project-links a {
+  font-weight: var(--font-weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.project-links a:hover {
   text-decoration-color: transparent;
-  transition: color var(--transition-normal);
-}
-
-.project-url:hover {
-  color: var(--color-text-primary);
-  text-decoration-color: var(--color-accent);
 }
 
 @media (max-width: 640px) {
-  .project-entry {
-    flex-direction: column;
-    gap: var(--space-3);
+  .project {
+    margin-top: var(--space-7);
   }
 
-  .project-image {
-    width: 100%;
+  .project-name {
+    font-size: var(--font-size-lg);
+  }
+
+  .shot-thumb {
+    width: 3.5rem;
+  }
+}
+
+@media print {
+  .shots-nav,
+  .projects-index {
+    display: none;
+  }
+
+  .shots-track {
+    display: block;
   }
 }
 
